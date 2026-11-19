@@ -2,7 +2,7 @@
 
 Main deliverable: **`Ubaid_DU_trail_analysis.ipynb`** (the assessment report, Parts 1-3). `DU_trial_analysis.ipynb` is my earlier working notebook.
 
-Interactive tutorial: **`Virtual_Trial_Lab.html`**. Open it in any browser (one file, works offline). It explains every step with animations and lets you generate virtual trials and run the same Cox test yourself.
+Interactive tutorial (live): **https://ubaidur404786.github.io/virtual-trial-lab-app/**. Offline copy: `Virtual_Trial_Lab.html`, one file that opens in any browser. Source: https://github.com/ubaidur404786/virtual-trial-lab-app (published from `web_app/`). It explains every step with animations and lets you generate virtual trials and run the same Cox test yourself.
 
 ## 1. Set up the environment (choose ONE option)
 
@@ -43,6 +43,8 @@ It opens at http://localhost:8501. To get a public link, deploy the `app/` folde
 The app needs `app/generator_params.json`, which the notebook writes (copy it into `app/`).
 
 ## 3b. The animated tutorial (web app, React)
+To update the live app after changing `web_app/`: commit here, then `git subtree push --prefix web_app https://github.com/ubaidur404786/virtual-trial-lab-app.git main`. GitHub Actions rebuilds and redeploys it.
+
 `Virtual_Trial_Lab.html` is ready to open. To change and rebuild it:
 ```bash
 cd web_app
