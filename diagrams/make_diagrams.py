@@ -22,7 +22,7 @@ class Drawing:
             "x": x, "y": y, "width": w, "height": h, "angle": 0,
             "strokeColor": kw.get("stroke", INK), "backgroundColor": kw.get("bg", "transparent"),
             "fillStyle": kw.get("fill", "solid"), "strokeWidth": kw.get("sw", 2), "strokeStyle": kw.get("style", "solid"),
-            "roughness": 1, "opacity": 100, "groupIds": [], "frameId": None,
+            "roughness": kw.get("rough", 1), "opacity": 100, "groupIds": [], "frameId": None,
             "roundness": kw.get("roundness"), "seed": random.randint(1, 2**31 - 1), "version": 1,
             "versionNonce": random.randint(1, 2**31 - 1), "isDeleted": False, "boundElements": [],
             "updated": 1731900000000, "link": None, "locked": False,
@@ -31,30 +31,35 @@ class Drawing:
         return el
 
     @staticmethod
-    def _size(text, fs):
+    def _size(text, fs, font=1):
         lines = text.split("\n")
-        return max(len(l) for l in lines) * fs * 0.55 + 4, len(lines) * fs * 1.25
+        k = 0.7 if (font != 1 and text.isupper()) else 0.55   # capitals are wider in the normal font
+        return max(len(l) for l in lines) * fs * k + 4, len(lines) * fs * 1.25
 
-    def text(self, x, y, text, fs=20, color=INK, align="left", container=None):
-        w, h = self._size(text, fs)
+    def text(self, x, y, text, fs=20, color=INK, align="left", container=None, font=1):
+        w, h = self._size(text, fs, font)
         el = self._base("text", x, y, w, h, stroke=color)
-        el.update({"text": text, "originalText": text, "fontSize": fs, "fontFamily": 1, "textAlign": align,
+        el.update({"text": text, "originalText": text, "fontSize": fs, "fontFamily": font, "textAlign": align,
                    "verticalAlign": "middle" if container else "top", "containerId": container,
                    "lineHeight": 1.25, "autoResize": True, "baseline": int(fs)})
         return el
 
-    def box(self, x, y, w, h, text="", bg=YELLOW, fs=20, color=INK, shape="rectangle", style="solid"):
-        r = self._base(shape, x, y, w, h, bg=bg, roundness={"type": 3} if shape == "rectangle" else {"type": 2}, style=style)
+    def box(self, x, y, w, h, text="", bg=YELLOW, fs=20, color=INK, shape="rectangle", style="solid", font=1, rough=1,
+            align="center", sw=2):
+        r = self._base(shape, x, y, w, h, bg=bg, roundness={"type": 3} if shape == "rectangle" else {"type": 2}, style=style,
+                       rough=rough, sw=sw)
         if text:
             tw, th = self._size(text, fs)
-            t = self.text(x + (w - tw) / 2, y + (h - th) / 2, text, fs, color, align="center", container=r["id"])
+            tx = x + (w - tw) / 2 if align == "center" else x + 14
+            t = self.text(tx, y + (h - th) / 2, text, fs, color, align=align, container=r["id"], font=font)
             r["boundElements"].append({"type": "text", "id": t["id"]})
         return r
 
-    def arrow(self, x1, y1, x2, y2, color=INK, label=None, fs=16, style="solid"):
-        a = self._base("arrow", x1, y1, abs(x2 - x1), abs(y2 - y1), stroke=color, roundness={"type": 2}, style=style)
+    def arrow(self, x1, y1, x2, y2, color=INK, label=None, fs=16, style="solid", rough=1, sw=2, start=None):
+        a = self._base("arrow", x1, y1, abs(x2 - x1), abs(y2 - y1), stroke=color, roundness={"type": 2}, style=style,
+                       rough=rough, sw=sw)
         a.update({"points": [[0, 0], [x2 - x1, y2 - y1]], "lastCommittedPoint": None, "startBinding": None,
-                  "endBinding": None, "startArrowhead": None, "endArrowhead": "arrow", "elbowed": False})
+                  "endBinding": None, "startArrowhead": start, "endArrowhead": "arrow", "elbowed": False})
         if label:
             self.text((x1 + x2) / 2 + 8, (y1 + y2) / 2 - fs, label, fs, color)
         return a
@@ -288,3 +293,112 @@ d.box(40, 730, 1180, 110,
       "Only NEW real data can: a bigger trial, randomising A within B users, or pooled data from other DU trials.",
       YELLOW, 19)
 d.save("08_generative_virtual_trials.excalidraw")
+
+# ---------------------------------------------------------------- 09: how the 3 tables link (data map)
+# Clean style for other readers: normal font (2 = Helvetica), straight lines, one row per column.
+d = Drawing()
+F, CODE = 2, 3
+CARD_W, TAG_W, NAME_W, HEAD_H, COLHEAD_H, ROW_H = 620, 58, 262, 66, 30, 34
+PK_BG, FK_BG = "#fff3bf", "#e7f5ff"
+
+
+def card(x, y, title, subtitle, rows, head_bg):
+    """Draw one table as a card. rows = [(tag, column_name, meaning)]. Returns the y-centre of each row."""
+    d.box(x, y, CARD_W, HEAD_H, f"{title}\n{subtitle}", head_bg, 18, font=F, rough=0)
+    hy = y + HEAD_H
+    d.box(x, hy, CARD_W, COLHEAD_H, "", GREY, rough=0, sw=1)
+    d.text(x + TAG_W + 4, hy + 7, "COLUMN", 13, "#495057", font=F)
+    d.text(x + TAG_W + NAME_W + 14, hy + 7, "WHAT IT MEANS", 13, "#495057", font=F)
+    centres = []
+    for i, (tag, name, meaning) in enumerate(rows):
+        ry = hy + COLHEAD_H + i * ROW_H
+        bg = PK_BG if "PK" in tag else FK_BG if "FK" in tag else "#ffffff"
+        d.box(x, ry, CARD_W, ROW_H, "", bg, rough=0, sw=1)
+        if tag:
+            d.text(x + 8, ry + 10, tag, 12, RED_INK if "PK" in tag else BLUE_INK, font=F)
+        d.text(x + TAG_W + 4, ry + 8, name, 15, INK, font=F)
+        d.text(x + TAG_W + NAME_W + 14, ry + 8, meaning, 15, "#343a40", font=F)
+        centres.append(ry + ROW_H / 2)
+    d.line([(x + TAG_W + NAME_W + 6, hy), (x + TAG_W + NAME_W + 6, hy + COLHEAD_H + len(rows) * ROW_H)],
+           color="#adb5bd", sw=1)
+    return centres
+
+
+d.text(40, 10, "Data map: how the 3 trial tables are linked", 30, font=F)
+d.text(40, 55, "Every table shares the column patient_id. It works like a student number that connects "
+               "the student register, the homework sheets and the report cards.", 17, "#495057", font=F)
+d.box(40, 92, 120, 32, "PK", PK_BG, 14, RED_INK, font=F, rough=0, sw=1)
+d.text(170, 98, "primary key: unique in its table, one per row", 15, font=F)
+d.box(560, 92, 120, 32, "FK", FK_BG, 14, BLUE_INK, font=F, rough=0, sw=1)
+d.text(690, 98, "foreign key: points to a patient in patients.csv", 15, font=F)
+d.arrow(1120, 108, 1200, 108, rough=0)
+d.text(1215, 98, "one patient  ->  many rows in the other table (one-to-many)", 15, font=F)
+
+Y = 160
+ulc = card(40, Y, "ulcers.csv", "192 rows  |  1 row = 1 ulcer present at week 0", [
+    ("PK", "du_id", "Unique ulcer ID (D001, D002 ...)"),
+    ("FK", "patient_id", "Whose ulcer?  ->  patients.csv"),
+    ("", "largest_diameter_mm", "Size at week 0 (mm)"),
+    ("", "duration_days_patient_estimate", "How old the ulcer is (days)"),
+    ("", "event_healed", "1 = seen healed during the study"),
+    ("", "healing_visit_week", "Week first seen healed (blank = never)"),
+    ("", "time_weeks", "Weeks until healed, or last visit"),
+    ("", "healed_by_w4 / w8 / w12", "1 = healed by that week"),
+], ORANGE)
+pat = card(820, Y, "patients.csv", "83 rows  |  1 row = 1 patient", [
+    ("PK", "patient_id", "Unique patient ID (P001 ... P083)"),
+    ("", "centre_id", "Hospital (25 centres)"),
+    ("", "treatment", "A or Placebo (chosen at random)"),
+    ("", "background_therapy_B", "1 = also takes therapy B (for H)"),
+    ("", "stratum_du_ge3", "1 = started with 3 or more ulcers"),
+    ("", "baseline_du_count", "Number of ulcers at week 0"),
+    ("", "age_years, sex", "Age and sex"),
+    ("", "pain_vas_w0 / w12", "Pain 0-100 at week 0 and week 12"),
+    ("", "haq_w0 / w12", "Disability 0-3 at week 0 and week 12"),
+    ("", "discontinued_treatment", "1 = stopped the drug early"),
+    ("", "last_assessed_week", "Last visit seen: week 4, 8 or 12"),
+    ("", "complete_healing_w12", "1 = all ulcers healed at week 12"),
+    ("", "... 35 more columns", "History, risk factors, other scores"),
+], BLUE)
+vis = card(1600, Y, "visits.csv", "332 rows  |  1 row = 1 patient at 1 visit", [
+    ("PK FK", "patient_id", "Which patient?  ->  patients.csv"),
+    ("PK", "visit_week", "Visit week: 0, 4, 8 or 12"),
+    ("", "assessed", "1 = patient was examined"),
+    ("", "active_baseline_du", "Old ulcers still open"),
+    ("", "active_new_du", "New ulcers that appeared"),
+    ("", "active_total_du", "Old + new (blank if not examined)"),
+    ("", "active_total_du_locf", "Total, gaps filled with last value"),
+], GREEN)
+d.text(1600, Y + HEAD_H + COLHEAD_H + 7 * ROW_H + 10,
+       "patient_id + visit_week together are unique\n(83 patients x 4 visits = 332 rows)", 14, "#495057", font=F)
+
+# links: patients.patient_id -> ulcers.patient_id and visits.patient_id
+d.arrow(818, pat[0], 662, ulc[1], color=BLUE_INK, rough=0, sw=3)
+d.text(690, pat[0] - 62, "1 patient\nhas 1 to 8\nulcers", 15, BLUE_INK, font=F)
+d.arrow(1442, pat[0], 1598, vis[0], color=BLUE_INK, rough=0, sw=3)
+d.text(1470, pat[0] - 62, "1 patient\nhas exactly\n4 visits", 15, BLUE_INK, font=F)
+
+B = 760
+d.box(40, B, 700, 250,
+      "Join the tables in pandas\n\n"
+      "ulc = ulcers.merge(\n"
+      "    patients[['patient_id', 'treatment',\n"
+      "              'background_therapy_B']],\n"
+      "    on='patient_id', how='left',\n"
+      "    validate='many_to_one')\n\n"
+      "Result: 192 rows, each ulcer now has its group", YELLOW, 16, font=CODE, rough=0, align="left")
+d.box(780, B, 700, 250,
+      "Health checks on the links (all pass)\n\n"
+      "1. Every patient_id in ulcers and visits exists in patients\n"
+      "2. Ulcers per patient = baseline_du_count (total 192)\n"
+      "3. Every patient has exactly 4 visits\n"
+      "4. Week 0 active_baseline_du = baseline_du_count\n"
+      "5. No duplicate (patient_id, visit_week) pair", GREY, 16, font=F, rough=0, align="left")
+d.box(1520, B, 700, 250,
+      "Why this matters\n\n"
+      "- treatment and therapy B are stored ONLY in patients.csv,\n"
+      "  so merge them in before comparing ulcers.\n\n"
+      "- Ulcers of the same patient share the same body and\n"
+      "  treatment: they are clustered, so 192 ulcers are NOT\n"
+      "  192 independent pieces of evidence.", RED, 16, font=F, rough=0, align="left")
+d.save("09_data_map_table_relations.excalidraw")

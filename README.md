@@ -1,6 +1,8 @@
 # DU trial assessment: Treatment A vs placebo, and the A x B interaction
 
-Main deliverable: **`DU_trial_analysis.ipynb`**. It contains a plain-English explanation before each step, the code, and the results (Parts 0-3).
+Main deliverable: **`Ubaid_DU_trail_analysis.ipynb`** (the assessment report, Parts 1-3). `DU_trial_analysis.ipynb` is my earlier working notebook.
+
+Interactive tutorial: **`Virtual_Trial_Lab.html`**. Open it in any browser (one file, works offline). It explains every step with animations and lets you generate virtual trials and run the same Cox test yourself.
 
 ## 1. Set up the environment (choose ONE option)
 
@@ -40,6 +42,17 @@ streamlit run app/app.py
 It opens at http://localhost:8501. To get a public link, deploy the `app/` folder for free on Streamlit Community Cloud (share.streamlit.io): main file `app/app.py`, with requirements in `app/requirements.txt`.
 The app needs `app/generator_params.json`, which the notebook writes (copy it into `app/`).
 
+## 3b. The animated tutorial (web app, React)
+`Virtual_Trial_Lab.html` is ready to open. To change and rebuild it:
+```bash
+cd web_app
+npm install
+npm run dev      # live preview at http://localhost:5173
+npm run build    # writes dist/index.html (copy it to ../Virtual_Trial_Lab.html)
+node test_stats.mjs   # checks the JS Cox model against the notebook numbers
+```
+Its data come from `python web_app/export_real_data.py` (the 3 CSV files) and from the last code cell of Part 3 in the report notebook (`web_app/src/data/sim_results.json`).
+
 ## 4. Concept diagrams (for your own study)
 `diagrams/*.excalidraw`: open them at https://excalidraw.com (menu → Open, or drag a file onto the canvas). To regenerate them: `python diagrams/make_diagrams.py`.
 
@@ -47,7 +60,10 @@ The app needs `app/generator_params.json`, which the notebook writes (copy it in
 | File | What it is |
 |---|---|
 | `patients.csv`, `ulcers.csv`, `visits.csv`, `data_dictionary.md` | trial data (synthetic), as provided |
-| `task_brief.md` | the assessment brief |
-| `DU_trial_analysis.ipynb` | the analysis notebook |
+| `task_brief.md` | the assessment brief (with the 4 files above, the only material provided) |
+| `Ubaid_DU_trail_analysis.ipynb` | the assessment report notebook |
+| `Virtual_Trial_Lab.html` | animated, playable tutorial of the whole analysis (built from `web_app/`) |
+| `web_app/` | source of the tutorial (React + Vite); `src/lib/stats.js` holds the generator, Kaplan-Meier and Cox code |
+| `DU_trial_analysis.ipynb` | my earlier working notebook |
 | `requirements.txt` / `environment.yml` | exact package versions |
-| `Helping Guide/` | course notes on z-, t-tests and p-values that the explanations follow |
+| `Helping Guide/` | my own study notes on z-, t-tests and p-values (not part of the assessment material) |
