@@ -53,7 +53,7 @@ npm run dev      # live preview at http://localhost:5173
 npm run build    # writes dist/index.html (copy it to ../Virtual_Trial_Lab.html)
 node test_stats.mjs   # checks the JS Cox model against the notebook numbers
 ```
-Its data come from `python web_app/export_real_data.py` (the 3 CSV files) and from the last code cell of Part 3 in the report notebook (`web_app/src/data/sim_results.json`).
+Its data come from `python web_app/export_real_data.py` (the 3 CSV files) and from `python web_app/export_version1_results.py`, which re-runs the code of `prepare_notebook/version1_DU_trial_analysis.ipynb` (`web_app/src/data/sim_results.json`). In the app, A = sildenafil and B = bosentan (hover a drug name).
 
 ## 4. Concept diagrams (for your own study)
 `diagrams/*.excalidraw`: open them at https://excalidraw.com (menu → Open, or drag a file onto the canvas). To regenerate them: `python diagrams/make_diagrams.py`.
