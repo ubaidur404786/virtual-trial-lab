@@ -1,8 +1,26 @@
-# DU trial assessment: Treatment A vs placebo, and the A x B interaction
+# DU trial assessment: sildenafil vs placebo, and the sildenafil x bosentan question
 
-Main deliverable: **`Ubaid_DU_trail_analysis.ipynb`** (the assessment report, Parts 1-3). `DU_trial_analysis.ipynb` is my earlier working notebook.
+**Interactive app (Virtual Trial Lab), live:** https://ubaidur404786.github.io/virtual-trial-lab-app/
+Play with the whole analysis as one pipeline, from the data to the decision, before reading the notebooks. Offline copy: `Virtual_Trial_Lab.html` (one file, opens in any browser). Source: https://github.com/ubaidur404786/virtual-trial-lab-app (published from `web_app/`).
 
-Interactive tutorial (live): **https://ubaidur404786.github.io/virtual-trial-lab-app/**. Offline copy: `Virtual_Trial_Lab.html`, one file that opens in any browser. Source: https://github.com/ubaidur404786/virtual-trial-lab-app (published from `web_app/`). It explains every step with animations and lets you generate virtual trials and run the same Cox test yourself.
+## Notebooks
+| Notebook | What it is |
+|---|---|
+| [`Ubaid_DU_followup_answers.ipynb`](Ubaid_DU_followup_answers.ipynb) | **Latest:** answers the 11 follow-up review requests (A1-A3, B4-B6, C7-C11). HTML copy: `Ubaid_DU_followup_answers.html` |
+| [`Ubaid_DU_trail_analysis.ipynb`](Ubaid_DU_trail_analysis.ipynb) | the first submitted report (Parts 1-3) |
+| [`Ubaid_DU_trail_analysis v2.ipynb`](Ubaid_DU_trail_analysis%20v2.ipynb) | version 2 of the report. HTML copy: `Ubaid_DU_trail_analysis v2.html` |
+| `DU_trial_analysis.ipynb` | my earlier working notebook |
+
+## Dataset (synthetic, as provided)
+| File | Content |
+|---|---|
+| [`patients.csv`](patients.csv) | one row per patient (83): arm (A = sildenafil or placebo), background therapy B (bosentan), baseline and week-12 measures |
+| [`ulcers.csv`](ulcers.csv) | one row per digital ulcer, linked to its patient: healed or not, and at which visit (time to healing) |
+| [`visits.csv`](visits.csv) | one row per patient per visit (weeks 0, 4, 8, 12): number of active ulcers |
+| [`data_dictionary.md`](data_dictionary.md) | the meaning of every column |
+| [`task_brief.md`](task_brief.md) | the assessment brief |
+
+Figures used by the notebooks: `followup_figures/`, `version2_figures/`, `images/`. Scripts that build and check the notebooks: `prepare_notebook/`.
 
 ## 1. Set up the environment (choose ONE option)
 

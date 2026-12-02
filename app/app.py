@@ -68,10 +68,10 @@ world = st.sidebar.radio("Which world do the virtual patients come from?",
                          help="The fitted world uses the 8 parameters estimated from the 83 real patients.")
 par = G["null_world"].copy() if world.startswith("No") else fitted.copy()
 if world == "Custom what-if":
-    hr_int = st.sidebar.slider("Combination effect: extra HR when A is given with B", 1.0, 5.0,
+    hr_int = st.sidebar.slider("Combination effect: extra HR when sildenafil is given with bosentan", 1.0, 5.0,
                                float(round(np.exp(fitted[i_int]), 2)), 0.05,
                                help="1 = no combination effect. Fitted value from the real trial is shown as default.")
-    hr_a = st.sidebar.slider("Effect of A without B (HR)", 0.5, 2.0, float(round(np.exp(fitted[i_trt]), 2)), 0.05)
+    hr_a = st.sidebar.slider("Effect of sildenafil without bosentan (HR)", 0.5, 2.0, float(round(np.exp(fitted[i_trt]), 2)), 0.05)
     theta = st.sidebar.slider("How different patients are (frailty variance)", 0.05, 2.0,
                               float(round(np.exp(fitted[i_th]), 2)), 0.05,
                               help="Large = ulcers of one patient heal together strongly.")
@@ -79,14 +79,17 @@ if world == "Custom what-if":
 
 st.sidebar.header("Design the virtual trial")
 n = st.sidebar.slider("Patients per trial", 40, 800, 83, 1)
-b_share = st.sidebar.slider("% of patients on background therapy B", 10, 80, 34, 1) / 100
+b_share = st.sidebar.slider("% of patients on bosentan", 10, 80, 34, 1) / 100
 dropout = st.sidebar.slider("% of patients leaving early", 0, 30, 10, 1) / 100
 seed = st.sidebar.number_input("Random seed", 0, 10**6, 2026)
 
 # ------------------------------------------------------------------ header
 st.title("🧪 Virtual Trial Lab")
 st.markdown(
-    "**Treatment A vs placebo for digital ulcers: does A work better with background therapy B?**  \n"
+    "**Sildenafil vs placebo for digital ulcers (the SEDUCE trial): does sildenafil work better in patients "
+    "who already take bosentan?** In the data files sildenafil is *treatment A* and bosentan is *background therapy B* "
+    "(not randomised: patients already took it)."
+    "  \n"
     "This app runs the *generative model* from the notebook live. It invents realistic virtual patients "
     "(each with several ulcers that tend to heal together, checked only at weeks 4, 8 and 12) and runs "
     "virtual randomised trials with them.")
@@ -121,17 +124,17 @@ with t1:
     c = st.columns(4)
     c[0].metric("Virtual patients", df.patient_id.nunique())
     c[1].metric("Ulcers", len(df))
-    c[2].metric("On therapy B", f"{df.groupby('patient_id').B.first().mean():.0%}")
+    c[2].metric("On bosentan", f"{df.groupby('patient_id').B.first().mean():.0%}")
     c[3].metric("Ulcers healed by wk 12", f"{df.event_healed.mean():.0%}")
 
     left, right = st.columns([3, 2])
     with left:
         km = km_table(df)
         fig, axs = plt.subplots(1, 2, figsize=(9, 3.4), sharey=True)
-        for ax, b in zip(axs, ["B = 0", "B = 1"]):
+        for ax, b in zip(axs, ["no bosentan", "with bosentan"]):
             for _, r in km[km.B == b].iterrows():
                 ax.step([0, 4, 8, 12], [r.loc[t] for t in (0, 4, 8, 12)], where="post", lw=2.5,
-                        color="#1f77b4" if r.arm == "A" else "#ff7f0e", label=r.arm)
+                        color="#1f77b4" if r.arm == "sildenafil" else "#ff7f0e", label=r.arm)
             ax.set_title(b)
             ax.set_xticks([0, 4, 8, 12])
             ax.set_xlabel("week")
@@ -149,7 +152,7 @@ with t1:
         st.pyplot(fig)
     with st.expander("Look at the virtual patients (first 20 ulcers)"):
         show = df[["patient_id", "trt", "B", "n_du", "frailty", "last_assessed_week", "event_healed", "time_weeks"]].head(20)
-        st.dataframe(show.rename(columns={"trt": "A?", "frailty": "hidden healing propensity"}), hide_index=True)
+        st.dataframe(show.rename(columns={"trt": "sildenafil (A)?", "B": "bosentan (B)?", "frailty": "hidden healing propensity"}), hide_index=True)
     st.caption("Press the button again for a new trial: watch how much the result jumps around between "
                "trials with *identical* truth. That variation is why one small trial can mislead.")
 
@@ -227,16 +230,16 @@ with t4:
     st.markdown(f"""
 **The generator** (fitted in the notebook by exact maximum likelihood):
 * every patient gets a hidden *healing propensity* *w* ~ Gamma(mean 1, variance θ), shared by all their ulcers (clustering);
-* ulcer healing hazard = baseline over (0,4], (4,8], (8,12] × *w* × exp(β_A·A + β_B·B + γ·A×B + β_S·stratum);
+* ulcer healing hazard = baseline over (0,4], (4,8], (8,12] × *w* × exp(β_A·A + β_B·B + γ·A×B + β_S·stratum), with A = 1 for sildenafil and B = 1 for bosentan;
 * healing is only observed at visits (interval-censored), and patients may leave early (censoring);
-* covariate profiles (B, number of ulcers, DU stratum) are **re-sampled from real patients**, so every virtual patient is plausible.
+* covariate profiles (bosentan, number of ulcers, DU stratum) are **re-sampled from real patients**, so every virtual patient is plausible.
 
-**Pre-registered checks (notebook, Part 3):** healing % per arm × B × week: PASS · within-patient clustering: FAIL (slightly too strong) ·
+**Pre-registered checks (notebook, Part 3):** healing % per arm × bosentan × week: PASS · within-patient clustering: FAIL (slightly too strong) ·
 false-alarm rate 5%: FAIL ({rr['type1_error']:.1%}) · plausibility: PASS.
 
 **Key result:** in the real trial, HR ratio = {rr['interaction_HR_ratio']:.2f}, p = {rr['interaction_p']:.3f}. The power to detect an effect of that size
 with 83 patients was only about {rr['power_n83']:.0%}, so the trial could neither confirm nor rule out the combination effect.
 
-**Limits:** parameters are treated as known (no posterior uncertainty); B was not randomised (confounding is copied, not removed);
-the data are synthetic. Only new real data (a larger trial, or randomising A within B users) can test the hypothesis.
+**Limits:** parameters are treated as known (no posterior uncertainty); bosentan was not randomised (confounding is copied, not removed);
+the data are synthetic. Only new real data (a larger trial, or randomising sildenafil within bosentan users) can test the hypothesis.
 """)

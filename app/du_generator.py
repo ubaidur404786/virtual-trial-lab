@@ -89,5 +89,5 @@ def km_table(df):
             ev = ((g.time_weeks == t) & (g.event_healed == 1)).sum()
             s *= 1 - ev / at_risk if at_risk else 1
             out.append(s)
-        rows.append({"arm": "A" if trt else "Placebo", "B": f"B = {b}", **dict(zip([0, 4, 8, 12], out))})
+        rows.append({"arm": "sildenafil" if trt else "placebo", "B": "with bosentan" if b else "no bosentan", **dict(zip([0, 4, 8, 12], out))})
     return pd.DataFrame(rows)
