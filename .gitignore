@@ -3,6 +3,3 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 .claude/
-Helping Guide/
-web_app/node_modules/
-web_app/dist/
